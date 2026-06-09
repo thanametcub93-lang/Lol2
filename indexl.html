@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>LOVE 3D HEART</title>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        background: radial-gradient(circle at center, #0a0a2a 0%, #000000 100%);
+        overflow: hidden;
+        height: 100vh;
+        width: 100vw;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        perspective: 800px;
+        font-family: 'Segoe UI', 'Arial', system-ui, sans-serif;
+        position: fixed;
+    }
+
+    #intro {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: rgba(0, 0, 0, 0.95);
+        backdrop-filter: blur(8px);
+        z-index: 1000;
+        transition: opacity 0.8s ease;
+        cursor: pointer;
+    }
+
+    #readmeBtn {
+        width: 200px;
+        height: 60px;
+        border: none;
+        border-radius: 50px;
+        background: linear-gradient(135deg, rgba(255, 138, 196, 0.2), rgba(255, 80, 140, 0.3));
+        color: #ffb3d1;
+        font-size: 22px;
+        font-weight: bold;
+        letter-spacing: 3px;
+        box-shadow: 0 0 25px rgba(255, 138, 196, 0.6);
+        backdrop-filter: blur(5px);
+        transition: all 0.25s ease;
+        cursor: pointer;
+        font-family: inherit;
+        text-transform: uppercase;
+        border: 1px solid rgba(255, 138, 196, 0.5);
+    }
+
+    #readmeBtn:active {
+        transform: scale(0.96);
+    }
+
+    .heart-container {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transform-style: preserve-3d;
+    }
+
+    .heart {
+        position: relative;
+        width: min(90vw, 90vh, 500px);
+        height: min(90vw, 90vh, 500px);
+        transform-style: preserve-3d;
+        animation: fastSpin 6s infinite linear;
+        will-change: transform;
+    }
+
+    @keyframes fastSpin {
+        0% {
+            transform: rotateX(5deg) rotateY(0deg);
+        }
+        100% {
+            transform: rotateX(5deg) rotateY(360deg);
+        }
+    }
+
+    .love-word {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        color: #ff8ac4;
+        font-weight: 800;
+        white-space: nowrap;
+        text-shadow: 0 0 5px #ff3b7f, 0 0 12px #ff6aa6, 0 0 20px rgba(255, 50, 100, 0.8);
+        opacity: 0.95;
+        letter-spacing: 1px;
+        font-family: 'Segoe UI', 'Arial', monospace;
+        pointer-events: none;
+        backface-visibility: visible;
+    }
+
+    /* ปรับขนาด LOVE บนมือถือให้ใหญ่ขึ้น */
+    @media (max-width: 768px) {
+        .love-word {
+            font-size: 12px !important;
+            font-weight: 800;
+        }
+    }
+
+    @media (min-width: 769px) {
+        .love-word {
+            font-size: 14px;
+        }
+    }
+
+    @keyframes twinkle {
+        0% { opacity: 0.7; text-shadow: 0 0 3px #ff8ac4; }
+        100% { opacity: 1; text-shadow: 0 0 12px #ffb0d0, 0 0 6px #ff5fa3; }
+    }
+
+    .love-word {
+        animation: twinkle 1.5s infinite alternate ease-in-out;
+    }
+
+    .bg-sparkle {
+        position: fixed;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .spark {
+        position: absolute;
+        background: #ff99cc;
+        border-radius: 50%;
+        opacity: 0.4;
+        filter: blur(2px);
+        animation: drift 8s infinite alternate;
+    }
+
+    @keyframes drift {
+        0% { transform: translateY(0px) translateX(0px) scale(1); opacity: 0.2; }
+        100% { transform: translateY(-30px) translateX(20px) scale(1.2); opacity: 0.6; }
+    }
+
+    /* คำแนะนำตอนดับเบิลคลิก */
+    .toast-message {
+        position: fixed;
+        bottom: 20%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0,0,0,0.8);
+        color: #ff99cc;
+        padding: 10px 20px;
+        border-radius: 40px;
+        font-size: 14px;
+        font-weight: bold;
+        z-index: 2000;
+        backdrop-filter: blur(12px);
+        border: 1px solid #ff8ac4;
+        white-space: nowrap;
+        font-family: sans-serif;
+        pointer-events: none;
+    }
+</style>
+</head>
+<body>
+
+<div id="intro">
+    <button id="readmeBtn">✨ README ✨</button>
+</div>
+
+<div class="heart-container">
+    <div class="heart" id="heart"></div>
+</div>
+
+<div class="bg-sparkle" id="sparkles"></div>
+
+<script>
+    (function() {
+        // ===================== ปิด intro =====================
+        const introDiv = document.getElementById('intro');
+        const readmeBtn = document.getElementById('readmeBtn');
+
+        function dismissIntro() {
+            if (!introDiv) return;
+            introDiv.style.opacity = '0';
+            setTimeout(() => {
+                if (introDiv && introDiv.parentNode) introDiv.remove();
+            }, 800);
+        }
+
+        if (readmeBtn) {
+            readmeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dismissIntro();
+            });
+        }
+        if (introDiv) {
+            introDiv.addEventListener('click', (e) => {
+                if (e.target === readmeBtn) return;
+                dismissIntro();
+            });
+        }
+
+        // ===================== สร้างหัวใจ 3D =====================
+        const heartContainer = document.getElementById('heart');
+        if (!heartContainer) return;
+
+        // ปรับขนาดตามหน้าจอมือถือ
+        const isMobile = window.innerWidth <= 768;
+        const scaleSize = isMobile ? 5.5 : 7.5;
+        const zStepVal = isMobile ? 6 : 5;
+        
+        const zStart = -42;
+        const zEnd = 42;
+        const zStep = zStepVal;
+        const angleStep = 0.12;
+        
+        const scaleX = scaleSize;
+        const scaleY = scaleSize;
+        
+        function buildHeart() {
+            heartContainer.innerHTML = '';
+            
+            const maxZ = Math.max(Math.abs(zStart), Math.abs(zEnd));
+            
+            for (let z = zStart; z <= zEnd; z += zStep) {
+                const depthFactor = 1 - (Math.abs(z) / maxZ) * 0.3;
+                const finalScale = Math.max(0.65, depthFactor);
+                
+                for (let t = 0; t < Math.PI * 2; t += angleStep) {
+                    const rawX = 16 * Math.pow(Math.sin(t), 3);
+                    const rawY = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+                    
+                    let xPos = rawX * scaleX;
+                    let yPos = rawY * scaleY;
+                    
+                    const loveDiv = document.createElement('div');
+                    loveDiv.className = 'love-word';
+                    loveDiv.textContent = 'LOVE';
+                    
+                    loveDiv.style.transform = `translate3d(${xPos}px, ${-yPos}px, ${z}px) scale(${finalScale})`;
+                    
+                    const depthAlpha = 0.8 + (Math.abs(z) / maxZ) * 0.15;
+                    loveDiv.style.opacity = Math.min(0.98, depthAlpha);
+                    
+                    heartContainer.appendChild(loveDiv);
+                }
+            }
+            
+            // ชั้นพิเศษให้แน่นขึ้น
+            const extraZ = [-30, -18, -6, 6, 18, 30];
+            extraZ.forEach(zOff => {
+                const maxZ = Math.max(Math.abs(zStart), Math.abs(zEnd));
+                const depthFactor = 1 - (Math.abs(zOff) / maxZ) * 0.25;
+                const finalScale = Math.max(0.68, depthFactor);
+                const fineStep = 0.1;
+                for (let t = 0; t < Math.PI * 2; t += fineStep) {
+                    const rawX = 16 * Math.pow(Math.sin(t), 3);
+                    const rawY = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+                    let xPos = rawX * scaleX;
+                    let yPos = rawY * scaleY;
+                    const loveDiv = document.createElement('div');
+                    loveDiv.className = 'love-word';
+                    loveDiv.textContent = 'LOVE';
+                    loveDiv.style.transform = `translate3d(${xPos}px, ${-yPos}px, ${zOff}px) scale(${finalScale})`;
+                    loveDiv.style.opacity = 0.85;
+                    heartContainer.appendChild(loveDiv);
+                }
+            });
+        }
+        
+        buildHeart();
+        
+        // ===================== เอฟเฟกต์พื้นหลัง =====================
+        function createBackgroundSparkles() {
+            const sparkleContainer = document.getElementById('sparkles');
+            if (!sparkleContainer) return;
+            const sparkCount = isMobile ? 40 : 60;
+            for (let i = 0; i < sparkCount; i++) {
+                const spark = document.createElement('div');
+                spark.classList.add('spark');
+                const size = Math.random() * 4 + 2;
+                spark.style.width = `${size}px`;
+                spark.style.height = `${size}px`;
+                spark.style.left = `${Math.random() * 100}%`;
+                spark.style.top = `${Math.random() * 100}%`;
+                spark.style.animationDuration = `${Math.random() * 6 + 3}s`;
+                spark.style.animationDelay = `${Math.random() * 5}s`;
+                spark.style.background = `radial-gradient(circle, #ffa0c5, #ff4d7a)`;
+                spark.style.opacity = Math.random() * 0.5 + 0.2;
+                sparkleContainer.appendChild(spark);
+            }
+        }
+        createBackgroundSparkles();
+        
+        // ===================== ลิงก์ (เปลี่ยนตรงนี้ได้) =====================
+        // 🔧 แก้ไขลิงก์ข้างล่างนี้เป็นลิงก์ที่ต้องการเลยครับ 🔧
+        const targetUrl = "https://www.google.com";
+        
+        // ดับเบิลคลิกที่หัวใจ = เปิดลิงก์
+        heartContainer.style.cursor = 'pointer';
+        let clickTimer = null;
+        
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast-message';
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 500);
+            }, 1200);
+        }
+        
+        heartContainer.addEventListener('click', (e) => {
+            if (clickTimer) {
+                clearTimeout(clickTimer);
+                clickTimer = null;
+                window.open(targetUrl, '_blank');
+                showToast('✨ เปิดลิงก์แล้ว ✨');
+            } else {
+                clickTimer = setTimeout(() => {
+                    clickTimer = null;
+                }, 250);
+            }
+        });
+        
+        // ปรับขนาดเมื่อหน้าจอเปลี่ยน (rotate จอ)
+        window.addEventListener('resize', () => {
+            location.reload();
+        });
+        
+        document.title = "LOVE 3D";
+        
+        const linkFavicon = document.createElement('link');
+        linkFavicon.rel = 'icon';
+        linkFavicon.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="70" fill="%23ff6a9e">❤️</text></svg>';
+        document.head.appendChild(linkFavicon);
+        
+        console.log("✅ LOVE 3D รองรับมือถือ + ดับเบิลคลิกเปิดลิงก์");
+    })();
+</script>
+</body>
+</html>
